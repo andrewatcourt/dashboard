@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Canadian Bank & Insurance RRSP Dashboard</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #eef2ff;
+      color: #0f172a;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 20px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 2.8vw, 3rem);
+      line-height: 1.05;
+    }
+
+    p {
+      margin: 8px 0 0;
+      color: #475569;
+      max-width: 860px;
+      line-height: 1.6;
+    }
+
+    .cards {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      margin: 24px 0;
+    }
+
+    .card {
+      background: #fff;
+      padding: 20px;
+      border-radius: 18px;
+      border: 1px solid #dbeafe;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+    }
+
+    .card strong {
+      display: block;
+      color: #475569;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+    }
+
+    .card span {
+      display: inline-block;
+      font-size: 1.85rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .panel {
+      background: #fff;
+      border-radius: 22px;
+      padding: 24px;
+      border: 1px solid #dbeafe;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.07);
+      margin-bottom: 24px;
+    }
+
+    .panel h2 {
+      margin-top: 0;
+      margin-bottom: 18px;
+      font-size: 1.25rem;
+    }
+
+    .panel table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+    }
+
+    .panel th,
+    .panel td {
+      padding: 14px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      font-size: 0.95rem;
+    }
+
+    .panel th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    .tag {
+      display: inline-flex;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .positive {
+      color: #166534;
+      font-weight: 700;
+    }
+
+    .negative {
+      color: #b91c1c;
+      font-weight: 700;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+      color: #334155;
+    }
+
+    .legend-color {
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+    }
+
+    .chart-card {
+      margin-top: 24px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 380px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.08), transparent 90%);
+    }
+
+    @media (max-width: 720px) {
+      .hero { text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <div>
+        <h1>Canadian Bank & Insurance RRSP Dashboard</h1>
+        <p>Actual market data for Canada’s major banks and a leading insurer. Prices and 12-month monthly trends are loaded for RRSP-style performance analysis.</p>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <strong>Top performer</strong>
+        <span id="topPerformer">TD.TO</span>
+      </div>
+      <div class="card">
+        <strong>Current Price Leader</strong>
+        <span id="topPrice">$0.00</span>
+      </div>
+      <div class="card">
+        <strong>Best 12m Return</strong>
+        <span id="topReturn">0.00%</span>
+      </div>
+      <div class="card">
+        <strong>Bank average return</strong>
+        <span id="bankAverageReturn">0.00%</span>
+      </div>
+      <div class="card">
+        <strong>Bank total value</strong>
+        <span id="bankTotalValue">$0.00</span>
+      </div>
+      <div class="card">
+        <strong>Data source</strong>
+        <span>Yahoo Finance</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Actual Canadian stock performance</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Symbol</th>
+            <th>Company</th>
+            <th>Category</th>
+            <th>Latest Price (CAD)</th>
+            <th>1y Return</th>
+            <th>Gain / Share</th>
+            <th>Performance</th>
+          </tr>
+        </thead>
+        <tbody id="stockRows"></tbody>
+      </table>
+    </div>
+
+    <div class="panel chart-card">
+      <h2>Monthly trend: 12-month close prices</h2>
+      <canvas id="trendChart"></canvas>
+      <div class="legend" id="chartLegend"></div>
+    </div>
+
+    <div class="panel chart-card">
+      <h2>Bank-only monthly trend</h2>
+      <canvas id="bankTrendChart"></canvas>
+      <div class="legend" id="bankTrendLegend"></div>
+      <p style="margin-top:16px; color:#475569; font-size:0.94rem; line-height:1.6;">
+        Only bank stocks are included here to compare the main Canadian banks in the bank dashboard section.
+      </p>
+    </div>
+
+    <div class="panel chart-card">
+      <h2>RRSP product provider comparison</h2>
+      <canvas id="rrspChart"></canvas>
+      <div class="legend" id="rrspLegend"></div>
+      <p style="margin-top:16px; color:#475569; font-size:0.94rem; line-height:1.6;">
+        This chart uses public insurer equity performance as a proxy for RRSP product strength. Wealthsimple does not have a public ticker available, so it is not included as a direct chart series.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const actualStockData = [
+      {
+        symbol: 'TD.TO',
+        company: 'TD Bank Group',
+        category: 'Bank',
+        current_price: 169.3300018310547,
+        start_price: 97.35234832763672,
+        total_return_pct: 73.93520006438787,
+        monthly_dates: ['2025-08-01','2025-09-01','2025-10-01','2025-11-01','2025-12-01','2026-01-01','2026-02-01','2026-03-01','2026-04-01','2026-05-01','2026-06-01'],
+        close_history: [97.35234832763672,100.51499938964844,108.46886444091797,112.25084686279297,115.76303100585938,127.28520965576172,125.2188949584961,131.8343963623047,128.89767456054688,145.17855834960938,157.75,169.3300018310547]
+      },
+      {
+        symbol: 'BNS.TO',
+        company: 'Scotiabank',
+        category: 'Bank',
+        current_price: 123.4800033569336,
+        start_price: 73.40867614746094,
+        total_return_pct: 68.209004490002,
+        monthly_dates: ['2025-08-01','2025-09-01','2025-10-01','2025-11-01','2025-12-01','2026-01-01','2026-02-01','2026-03-01','2026-04-01','2026-05-01','2026-06-01'],
+        close_history: [73.40867614746094,82.88497161865234,86.96302032470703,88.89574432373047,94.8235855102539,99.0199203491211,99.57747650146484,102.31539916992188,95.38429260253906,104.49063873291016,110.62000274658203,123.4800033569336]
+      },
+      {
+        symbol: 'CM.TO',
+        company: 'CIBC',
+        category: 'Bank',
+        current_price: 160.30999755859375,
+        start_price: 96.54911041259766,
+        total_return_pct: 66.03984943363767,
+        monthly_dates: ['2025-08-01','2025-09-01','2025-10-01','2025-11-01','2025-12-01','2026-01-01','2026-02-01','2026-03-01','2026-04-01','2026-05-01','2026-06-01'],
+        close_history: [96.54911041259766,103.43223571777344,108.4239730834961,114.28462982177734,118.82808685302734,122.36843872070312,124.80986785888672,136.6620330810547,130.7607421875,151.57000732421875,150.49000549316406,160.30999755859375]
+      },
+      {
+        symbol: 'RY.TO',
+        company: 'Royal Bank of Canada',
+        category: 'Bank',
+        current_price: 284.0799865722656,
+        start_price: 172.56268310546875,
+        total_return_pct: 64.62422898155711,
+        monthly_dates: ['2025-08-01','2025-09-01','2025-10-01','2025-11-01','2025-12-01','2026-01-01','2026-02-01','2026-03-01','2026-04-01','2026-05-01','2026-06-01'],
+        close_history: [172.56268310546875,195.36126708984375,200.78416442871094,201.12677001953125,213.1578826904297,230.76161193847656,223.59190368652344,226.51966857910156,223.35134887695312,242.64926147460938,264.44000244140625,284.0799865722656]
+      },
+      {
+        symbol: 'BMO.TO',
+        company: 'Bank of Montreal',
+        category: 'Bank',
+        current_price: 242.42999267578125,
+        start_price: 147.42898559570312,
+        total_return_pct: 64.43848656776416,
+        monthly_dates: ['2025-08-01','2025-09-01','2025-10-01','2025-11-01','2025-12-01','2026-01-01','2026-02-01','2026-03-01','2026-04-01','2026-05-01','2026-06-01'],
+        close_history: [147.42898559570312,161.8924560546875,176.66043090820312,169.7245330810547,173.94898986816406,175.2665557861328,182.2673797607422,194.72776794433594,186.90135192871094,205.1728973388672,223.92999267578125,242.42999267578125]
+      },
+      {
+        symbol: 'MFC.TO',
+        company: 'Manulife Financial',
+        category: 'Insurance',
+        current_price: 57.029998779296875,
+        start_price: 41.24933624267578,
+        total_return_pct: 38.256767196885754,
+        monthly_dates: ['2025-08-01','2025-09-01','2025-10-01','2025-11-01','2025-12-01','2026-01-01','2026-02-01','2026-03-01','2026-04-01','2026-05-01','2026-06-01'],
+        close_history: [41.24933624267578,40.652774810791016,42.160926818847656,44.134788513183594,48.101959228515625,48.89371871948242,50.88517379760742,47.647830963134766,47.479740142822266,52.91930389404297,52.24555206298828,57.029998779296875]
+      }
+    ];
+
+    const rrspProviderData = [
+      {
+        symbol: 'SLF.TO',
+        company: 'Sun Life Financial Inc.',
+        current_price: 109.43000030517578,
+        total_return_pct: 35.06921219249555,
+        monthly_dates: ['2025-07-01','2025-08-01','2025-09-01','2025-10-01','2025-11-01','2025-12-01','2026-01-01','2026-02-01','2026-03-01','2026-04-01','2026-05-01','2026-06-01'],
+        close_history: [81.0177230834961,76.93230438232422,81.02495574951172,82.71196746826172,80.30750274658203,83.98652648925781,84.10415649414062,87.63299560546875,86.3201675415039,96.93809509277344,98.1365737915039,109.43000030517578]
+      },
+      {
+        symbol: 'GWO.TO',
+        company: 'Great-West Lifeco Inc.',
+        current_price: 88.18000030517578,
+        total_return_pct: 76.32546787444812,
+        monthly_dates: ['2025-07-01','2025-08-01','2025-09-01','2025-10-01','2025-11-01','2025-12-01','2026-01-01','2026-02-01','2026-03-01','2026-04-01','2026-05-01','2026-06-01'],
+        close_history: [50.00979232788086,52.28776931762695,54.89585494995117,57.79227066040039,62.9727783203125,65.79144287109375,62.550846099853516,64.6705551147461,63.934547424316406,71.96202850341797,79.79476165771484,88.18000030517578]
+      },
+      {
+        symbol: 'MFC.TO',
+        company: 'Manulife Financial Corporation',
+        current_price: 57.029998779296875,
+        total_return_pct: 38.256767196885754,
+        monthly_dates: ['2025-07-01','2025-08-01','2025-09-01','2025-10-01','2025-11-01','2025-12-01','2026-01-01','2026-02-01','2026-03-01','2026-04-01','2026-05-01','2026-06-01'],
+        close_history: [41.24933624267578,40.652774810791016,42.160926818847656,44.134788513183594,48.101959228515625,48.89371871948242,50.88517379760742,47.647830963134766,47.479740142822266,52.91930389404297,52.24555206298828,57.029998779296875]
+      }
+    ];
+
+    const priceFormatter = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' });
+
+    function renderBankSummary() {
+      const bankStocks = actualStockData.filter((stock) => stock.category === 'Bank');
+      const totalBankValue = bankStocks.reduce((sum, stock) => sum + stock.current_price, 0);
+      const averageBankReturn = bankStocks.length ? bankStocks.reduce((sum, stock) => sum + stock.total_return_pct, 0) / bankStocks.length : 0;
+      document.getElementById('bankTotalValue').textContent = priceFormatter.format(totalBankValue);
+      document.getElementById('bankAverageReturn').textContent = `${averageBankReturn.toFixed(2)}%`;
+    }
+
+    function drawBankTrendChart() {
+      const canvas = document.getElementById('bankTrendChart');
+      const ctx = canvas.getContext('2d');
+      const width = canvas.clientWidth * window.devicePixelRatio;
+      const height = canvas.clientHeight * window.devicePixelRatio;
+      canvas.width = width;
+      canvas.height = height;
+      ctx.clearRect(0, 0, width, height);
+
+      const bankStocks = actualStockData.filter((stock) => stock.category === 'Bank');
+      if (!bankStocks.length) return;
+
+      const labels = bankStocks[0].monthly_dates.map((d) => d.slice(0, 7));
+      const leftPadding = 64 * window.devicePixelRatio;
+      const rightPadding = 24 * window.devicePixelRatio;
+      const topPadding = 32 * window.devicePixelRatio;
+      const bottomPadding = 48 * window.devicePixelRatio;
+      const chartWidth = width - leftPadding - rightPadding;
+      const chartHeight = height - topPadding - bottomPadding;
+      const allValues = bankStocks.flatMap((stock) => stock.close_history);
+      const minValue = Math.min(...allValues);
+      const maxValue = Math.max(...allValues);
+      const valueRange = maxValue - minValue || 1;
+      const colors = ['#2563eb', '#0ea5e9', '#22c55e', '#f59e0b'];
+      const lineWidth = 3 * window.devicePixelRatio;
+      const pointRadius = 4 * window.devicePixelRatio;
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1 * window.devicePixelRatio;
+      ctx.setLineDash([6 * window.devicePixelRatio, 6 * window.devicePixelRatio]);
+      for (let i = 0; i <= 4; i += 1) {
+        const y = topPadding + i * (chartHeight / 4);
+        ctx.beginPath();
+        ctx.moveTo(leftPadding, y);
+        ctx.lineTo(width - rightPadding, y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'right';
+      ctx.font = `${12 * window.devicePixelRatio}px Inter, sans-serif`;
+      for (let i = 0; i <= 4; i += 1) {
+        const value = maxValue - (valueRange / 4) * i;
+        const y = topPadding + i * (chartHeight / 4);
+        ctx.fillText(priceFormatter.format(value), leftPadding - 10 * window.devicePixelRatio, y + 4 * window.devicePixelRatio);
+      }
+
+      ctx.textAlign = 'center';
+      bankStocks.forEach((stock, idx) => {
+        const xStep = chartWidth / (stock.close_history.length - 1);
+        ctx.beginPath();
+        stock.close_history.forEach((val, i) => {
+          const x = leftPadding + i * xStep;
+          const y = topPadding + ((maxValue - val) / valueRange) * chartHeight;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = colors[idx % colors.length];
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+
+        ctx.fillStyle = colors[idx % colors.length];
+        stock.close_history.forEach((val, i) => {
+          const x = leftPadding + i * xStep;
+          const y = topPadding + ((maxValue - val) / valueRange) * chartHeight;
+          ctx.beginPath();
+          ctx.arc(x, y, pointRadius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+
+      ctx.fillStyle = '#475569';
+      labels.forEach((label, i) => {
+        const x = leftPadding + i * (chartWidth / (labels.length - 1));
+        ctx.fillText(label, x, height - 18 * window.devicePixelRatio);
+      });
+
+      const legend = document.getElementById('bankTrendLegend');
+      legend.innerHTML = bankStocks.map((stock, idx) => `
+        <div class="legend-item">
+          <span class="legend-color" style="background:${colors[idx % colors.length]}"></span>
+          ${stock.symbol}
+        </div>`).join('');
+    }
+
+    function renderStockTable() {
+      const sorted = [...actualStockData].sort((a, b) => (b.current_price - b.start_price) - (a.current_price - a.start_price));
+      const rows = sorted.map((stock, index) => {
+        const gain = stock.current_price - stock.start_price;
+        const gainClass = gain >= 0 ? 'positive' : 'negative';
+        return `
+          <tr>
+            <td>${index + 1}</td>
+            <td><strong>${stock.symbol}</strong></td>
+            <td>${stock.company}</td>
+            <td>${stock.category}</td>
+            <td>${priceFormatter.format(stock.current_price)}</td>
+            <td class="${stock.total_return_pct >= 0 ? 'positive' : 'negative'}">${stock.total_return_pct.toFixed(2)}%</td>
+            <td class="${gainClass}">${priceFormatter.format(gain)}</td>
+            <td><span class="tag">${gain >= 0 ? 'Positive' : 'Negative'}</span></td>
+          </tr>`;
+      }).join('');
+      document.getElementById('stockRows').innerHTML = rows;
+      const top = sorted[0];
+      document.getElementById('topPerformer').textContent = top.symbol;
+      document.getElementById('topPrice').textContent = priceFormatter.format(Math.max(...actualStockData.map(s => s.current_price)));
+      document.getElementById('topReturn').textContent = `${Math.max(...actualStockData.map(s => s.total_return_pct)).toFixed(2)}%`;
+      renderBankSummary();
+    }
+
+    function drawTrendChart() {
+      const canvas = document.getElementById('trendChart');
+      const ctx = canvas.getContext('2d');
+      const width = canvas.clientWidth * window.devicePixelRatio;
+      const height = canvas.clientHeight * window.devicePixelRatio;
+      canvas.width = width;
+      canvas.height = height;
+      ctx.clearRect(0, 0, width, height);
+
+      const labels = actualStockData[0].monthly_dates.map(d => d.slice(0, 7));
+      const leftPadding = 64 * window.devicePixelRatio;
+      const rightPadding = 24 * window.devicePixelRatio;
+      const topPadding = 32 * window.devicePixelRatio;
+      const bottomPadding = 48 * window.devicePixelRatio;
+      const chartWidth = width - leftPadding - rightPadding;
+      const chartHeight = height - topPadding - bottomPadding;
+
+      const allValues = actualStockData.flatMap(stock => stock.close_history);
+      const minValue = Math.min(...allValues);
+      const maxValue = Math.max(...allValues);
+      const valueRange = maxValue - minValue || 1;
+
+      const colors = ['#2563eb', '#0ea5e9', '#22c55e', '#f59e0b', '#ec4899', '#8b5cf6'];
+      const lineWidth = 3 * window.devicePixelRatio;
+      const pointRadius = 4 * window.devicePixelRatio;
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1 * window.devicePixelRatio;
+      ctx.setLineDash([6 * window.devicePixelRatio, 6 * window.devicePixelRatio]);
+      for (let i = 0; i <= 4; i += 1) {
+        const y = topPadding + i * (chartHeight / 4);
+        ctx.beginPath();
+        ctx.moveTo(leftPadding, y);
+        ctx.lineTo(width - rightPadding, y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'right';
+      ctx.font = `${12 * window.devicePixelRatio}px Inter, sans-serif`;
+      for (let i = 0; i <= 4; i += 1) {
+        const value = maxValue - (valueRange / 4) * i;
+        const y = topPadding + i * (chartHeight / 4);
+        ctx.fillText(priceFormatter.format(value), leftPadding - 10 * window.devicePixelRatio, y + 4 * window.devicePixelRatio);
+      }
+
+      ctx.textAlign = 'center';
+      actualStockData.forEach((stock, idx) => {
+        const xStep = chartWidth / (stock.close_history.length - 1);
+        ctx.beginPath();
+        stock.close_history.forEach((val, i) => {
+          const x = leftPadding + i * xStep;
+          const y = topPadding + ((maxValue - val) / valueRange) * chartHeight;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = colors[idx % colors.length];
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+
+        ctx.fillStyle = colors[idx % colors.length];
+        stock.close_history.forEach((val, i) => {
+          const x = leftPadding + i * xStep;
+          const y = topPadding + ((maxValue - val) / valueRange) * chartHeight;
+          ctx.beginPath();
+          ctx.arc(x, y, pointRadius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+
+      ctx.fillStyle = '#475569';
+      actualStockData[0].monthly_dates.forEach((date, i) => {
+        const x = leftPadding + i * (chartWidth / (actualStockData[0].monthly_dates.length - 1));
+        ctx.fillText(date.slice(5), x, height - 18 * window.devicePixelRatio);
+      });
+
+      const legend = document.getElementById('chartLegend');
+      legend.innerHTML = actualStockData.map((stock, idx) => `
+        <div class="legend-item">
+          <span class="legend-color" style="background:${colors[idx % colors.length]}"></span>
+          ${stock.symbol}
+        </div>`).join('');
+    }
+
+    function drawRRSPChart() {
+      const canvas = document.getElementById('rrspChart');
+      const ctx = canvas.getContext('2d');
+      const width = canvas.clientWidth * window.devicePixelRatio;
+      const height = canvas.clientHeight * window.devicePixelRatio;
+      canvas.width = width;
+      canvas.height = height;
+      ctx.clearRect(0, 0, width, height);
+
+      const labels = rrspProviderData[0].monthly_dates.map(d => d.slice(0, 7));
+      const leftPadding = 64 * window.devicePixelRatio;
+      const rightPadding = 24 * window.devicePixelRatio;
+      const topPadding = 32 * window.devicePixelRatio;
+      const bottomPadding = 48 * window.devicePixelRatio;
+      const chartWidth = width - leftPadding - rightPadding;
+      const chartHeight = height - topPadding - bottomPadding;
+
+      const allValues = rrspProviderData.flatMap(stock => stock.close_history);
+      const minValue = Math.min(...allValues);
+      const maxValue = Math.max(...allValues);
+      const valueRange = maxValue - minValue || 1;
+
+      const colors = ['#2563eb', '#fb7185', '#22c55e'];
+      const lineWidth = 3 * window.devicePixelRatio;
+      const pointRadius = 4 * window.devicePixelRatio;
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1 * window.devicePixelRatio;
+      ctx.setLineDash([6 * window.devicePixelRatio, 6 * window.devicePixelRatio]);
+      for (let i = 0; i <= 4; i += 1) {
+        const y = topPadding + i * (chartHeight / 4);
+        ctx.beginPath();
+        ctx.moveTo(leftPadding, y);
+        ctx.lineTo(width - rightPadding, y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'right';
+      ctx.font = `${12 * window.devicePixelRatio}px Inter, sans-serif`;
+      for (let i = 0; i <= 4; i += 1) {
+        const value = maxValue - (valueRange / 4) * i;
+        const y = topPadding + i * (chartHeight / 4);
+        ctx.fillText(priceFormatter.format(value), leftPadding - 10 * window.devicePixelRatio, y + 4 * window.devicePixelRatio);
+      }
+
+      ctx.textAlign = 'center';
+      rrspProviderData.forEach((stock, idx) => {
+        const xStep = chartWidth / (stock.close_history.length - 1);
+        ctx.beginPath();
+        stock.close_history.forEach((val, i) => {
+          const x = leftPadding + i * xStep;
+          const y = topPadding + ((maxValue - val) / valueRange) * chartHeight;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = colors[idx % colors.length];
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+
+        ctx.fillStyle = colors[idx % colors.length];
+        stock.close_history.forEach((val, i) => {
+          const x = leftPadding + i * xStep;
+          const y = topPadding + ((maxValue - val) / valueRange) * chartHeight;
+          ctx.beginPath();
+          ctx.arc(x, y, pointRadius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+
+      ctx.fillStyle = '#475569';
+      rrspProviderData[0].monthly_dates.forEach((date, i) => {
+        const x = leftPadding + i * (chartWidth / (rrspProviderData[0].monthly_dates.length - 1));
+        ctx.fillText(date.slice(5), x, height - 18 * window.devicePixelRatio);
+      });
+
+      const legend = document.getElementById('rrspLegend');
+      legend.innerHTML = rrspProviderData.map((stock, idx) => `
+        <div class="legend-item">
+          <span class="legend-color" style="background:${colors[idx % colors.length]}"></span>
+          ${stock.symbol}
+        </div>`).join('');
+    }
+
+    renderStockTable();
+    drawTrendChart();
+    drawBankTrendChart();
+    drawRRSPChart();
+    window.addEventListener('resize', () => {
+      drawTrendChart();
+      drawBankTrendChart();
+      drawRRSPChart();
+    });
+  </script>
+</body>
+</html>

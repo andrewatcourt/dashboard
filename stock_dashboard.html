@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Performance Dashboard</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f2f5fb;
+      color: #1f2937;
+    }
+
+    .page {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: clamp(2rem, 2.6vw, 2.75rem);
+    }
+
+    .header p {
+      margin: 8px 0 0;
+      color: #475569;
+      max-width: 650px;
+    }
+
+    .card-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+    }
+
+    .card strong {
+      display: block;
+      font-size: 0.95rem;
+      color: #64748b;
+      margin-bottom: 12px;
+    }
+
+    .card span {
+      font-size: 2rem;
+      line-height: 1.1;
+      font-weight: 700;
+    }
+
+    .form-panel {
+      background: #fff;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+      border: 1px solid #e2e8f0;
+      margin-bottom: 24px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+      color: #334155;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 1rem;
+      color: #0f172a;
+      box-sizing: border-box;
+    }
+
+    input:focus {
+      outline: 2px solid #2563eb;
+      border-color: #93c5fd;
+      background: #fff;
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 1rem;
+      cursor: pointer;
+      color: #fff;
+      background: #2563eb;
+      transition: background 0.2s ease;
+    }
+
+    .button:hover {
+      background: #1d4ed8;
+    }
+
+    .button.secondary {
+      background: #475569;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+      border: 1px solid #e2e8f0;
+    }
+
+    th,
+    td {
+      padding: 16px 14px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.95rem;
+    }
+
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    td strong {
+      display: inline-block;
+      margin-bottom: 4px;
+      color: #0f172a;
+    }
+
+    td .tag {
+      display: inline-flex;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #0f172a;
+      background: #e2e8f0;
+    }
+
+    .positive {
+      color: #0f5132;
+    }
+
+    .positive::before {
+      content: '+';
+    }
+
+    .negative {
+      color: #b91c1c;
+    }
+
+    .chart-panel {
+      background: #fff;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+      border: 1px solid #e2e8f0;
+      margin-top: 24px;
+    }
+
+    .chart-panel h2 {
+      margin: 0 0 16px;
+      font-size: 1.1rem;
+    }
+
+    #chart {
+      width: 100%;
+      height: 260px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.08), transparent 80%);
+    }
+
+    .empty-state {
+      padding: 24px;
+      text-align: center;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <div>
+        <h1>Stock Performance Dashboard</h1>
+        <p>Track Canada’s top banks and insurance company positions. The dashboard is preloaded with main Canadian banks and an insurance stock so you can update prices and monitor performance quickly.</p>
+      </div>
+    </div>
+
+    <div class="card-row">
+      <div class="card">
+        <strong>Total Market Value</strong>
+        <span id="totalValue">$0.00</span>
+      </div>
+      <div class="card">
+        <strong>Total Cost Basis</strong>
+        <span id="totalCost">$0.00</span>
+      </div>
+      <div class="card">
+        <strong>Total Gain / Loss</strong>
+        <span id="totalGain">$0.00</span>
+      </div>
+      <div class="card">
+        <strong>Average Return</strong>
+        <span id="averageReturn">0.00%</span>
+      </div>
+    </div>
+
+    <div class="form-panel">
+      <div class="form-grid">
+        <div>
+          <label for="symbol">Stock symbol</label>
+          <input id="symbol" type="text" placeholder="AAPL" />
+        </div>
+        <div>
+          <label for="shares">Shares owned</label>
+          <input id="shares" type="number" min="0" step="0.01" placeholder="10" />
+        </div>
+        <div>
+          <label for="buyPrice">Buy price</label>
+          <input id="buyPrice" type="number" min="0" step="0.01" placeholder="150.00" />
+        </div>
+        <div>
+          <label for="currentPrice">Current price</label>
+          <input id="currentPrice" type="number" min="0" step="0.01" placeholder="165.00" />
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="button" id="addStock">Add / Update Stock</button>
+        <button class="button secondary" id="resetStocks">Clear All</button>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Symbol</th>
+          <th>Shares</th>
+          <th>Cost Basis</th>
+          <th>Market Value</th>
+          <th>Gain / Loss</th>
+          <th>Return</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="stockTable"></tbody>
+    </table>
+
+    <div class="chart-panel">
+      <h2>Portfolio Return by Position</h2>
+      <canvas id="chart"></canvas>
+      <div id="chartEmpty" class="empty-state">Add stock positions to view the performance chart.</div>
+    </div>
+  </div>
+
+  <script>
+    const symbolInput = document.getElementById('symbol');
+    const sharesInput = document.getElementById('shares');
+    const buyPriceInput = document.getElementById('buyPrice');
+    const currentPriceInput = document.getElementById('currentPrice');
+    const addStockButton = document.getElementById('addStock');
+    const resetStocksButton = document.getElementById('resetStocks');
+    const stockTable = document.getElementById('stockTable');
+    const totalValueEl = document.getElementById('totalValue');
+    const totalCostEl = document.getElementById('totalCost');
+    const totalGainEl = document.getElementById('totalGain');
+    const averageReturnEl = document.getElementById('averageReturn');
+    const chartCanvas = document.getElementById('chart');
+    const chartEmpty = document.getElementById('chartEmpty');
+
+    const defaultCanadaStocks = [
+      { symbol: 'RY', shares: 100, buyPrice: 120.00, currentPrice: 120.00, notes: 'Royal Bank of Canada' },
+      { symbol: 'TD', shares: 100, buyPrice: 70.00, currentPrice: 70.00, notes: 'TD Bank Group' },
+      { symbol: 'BNS', shares: 100, buyPrice: 55.00, currentPrice: 55.00, notes: 'Scotiabank' },
+      { symbol: 'BMO', shares: 100, buyPrice: 75.00, currentPrice: 75.00, notes: 'Bank of Montreal' },
+      { symbol: 'CM', shares: 100, buyPrice: 55.00, currentPrice: 55.00, notes: 'CIBC' },
+      { symbol: 'MFC', shares: 100, buyPrice: 25.00, currentPrice: 25.00, notes: 'Manulife Financial' }
+    ];
+
+    let stocks = JSON.parse(localStorage.getItem('stockPositions') || '[]');
+    if (!stocks.length) {
+      stocks = defaultCanadaStocks;
+      saveStocks();
+    }
+    let chartContext = chartCanvas.getContext('2d');
+
+    function formatCurrency(value) {
+      return new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(value);
+    }
+
+    function formatPercent(value) {
+      return `${value.toFixed(2)}%`;
+    }
+
+    function saveStocks() {
+      localStorage.setItem('stockPositions', JSON.stringify(stocks));
+    }
+
+    function getPositionData(stock) {
+      const costBasis = stock.shares * stock.buyPrice;
+      const marketValue = stock.shares * stock.currentPrice;
+      const gainLoss = marketValue - costBasis;
+      const returnPercent = costBasis === 0 ? 0 : (gainLoss / costBasis) * 100;
+      return { costBasis, marketValue, gainLoss, returnPercent };
+    }
+
+    function renderTable() {
+      stockTable.innerHTML = '';
+      if (!stocks.length) {
+        stockTable.innerHTML = '<tr><td colspan="7" class="empty-state">No stock positions yet. Add a stock above to start tracking.</td></tr>';
+        return;
+      }
+
+      stocks.forEach((stock, index) => {
+        const row = document.createElement('tr');
+        const { costBasis, marketValue, gainLoss, returnPercent } = getPositionData(stock);
+
+        row.innerHTML = `
+          <td><strong>${stock.symbol.toUpperCase()}</strong><div class="tag">${stock.notes || 'Stock'}</div></td>
+          <td>${stock.shares}</td>
+          <td>${formatCurrency(costBasis)}</td>
+          <td>${formatCurrency(marketValue)}</td>
+          <td class="${gainLoss >= 0 ? 'positive' : 'negative'}">${formatCurrency(gainLoss)}</td>
+          <td class="${returnPercent >= 0 ? 'positive' : 'negative'}">${formatPercent(returnPercent)}</td>
+          <td>
+            <button class="button secondary" onclick="updateStock(${index})">Edit</button>
+            <button class="button secondary" onclick="deleteStock(${index})">Remove</button>
+          </td>
+        `;
+
+        stockTable.appendChild(row);
+      });
+    }
+
+    function renderSummary() {
+      const totals = stocks.reduce((acc, stock) => {
+        const { costBasis, marketValue, gainLoss } = getPositionData(stock);
+        acc.cost += costBasis;
+        acc.value += marketValue;
+        acc.gain += gainLoss;
+        acc.return += costBasis === 0 ? 0 : (gainLoss / costBasis) * 100;
+        return acc;
+      }, { cost: 0, value: 0, gain: 0, return: 0 });
+
+      totalValueEl.textContent = formatCurrency(totals.value);
+      totalCostEl.textContent = formatCurrency(totals.cost);
+      totalGainEl.textContent = `${totals.gain >= 0 ? '' : ''}${formatCurrency(totals.gain)}`;
+      averageReturnEl.textContent = stocks.length ? formatPercent(totals.return / stocks.length) : '0.00%';
+    }
+
+    function drawChart() {
+      const width = chartCanvas.clientWidth * window.devicePixelRatio;
+      const height = chartCanvas.clientHeight * window.devicePixelRatio;
+      chartCanvas.width = width;
+      chartCanvas.height = height;
+      chartContext.clearRect(0, 0, width, height);
+
+      if (!stocks.length) {
+        chartEmpty.style.display = 'block';
+        chartCanvas.style.display = 'none';
+        return;
+      }
+
+      chartCanvas.style.display = 'block';
+      chartEmpty.style.display = 'none';
+
+      const labels = stocks.map((stock) => stock.symbol.toUpperCase());
+      const values = stocks.map((stock) => getPositionData(stock).returnPercent);
+      const barCount = values.length;
+      const padding = 40 * window.devicePixelRatio;
+      const chartWidth = width - padding * 2;
+      const chartHeight = height - padding * 2;
+      const maxAbsValue = Math.max(10, ...values.map((value) => Math.abs(value)));
+      const barWidth = chartWidth / Math.max(barCount, 1) * 0.6;
+      const centerY = padding + chartHeight / 2;
+
+      chartContext.font = `${14 * window.devicePixelRatio}px Inter, sans-serif`;
+      chartContext.fillStyle = '#64748b';
+      chartContext.textAlign = 'center';
+
+      const baseline = centerY;
+      chartContext.strokeStyle = '#cbd5e1';
+      chartContext.lineWidth = 1 * window.devicePixelRatio;
+      chartContext.beginPath();
+      chartContext.moveTo(padding, baseline);
+      chartContext.lineTo(width - padding, baseline);
+      chartContext.stroke();
+
+      values.forEach((value, index) => {
+        const x = padding + (index + 0.5) * (chartWidth / barCount);
+        const barHeight = (Math.abs(value) / maxAbsValue) * (chartHeight / 2);
+        const barTop = value >= 0 ? baseline - barHeight : baseline;
+        const barBottom = value >= 0 ? baseline : baseline + barHeight;
+        chartContext.fillStyle = value >= 0 ? '#22c55e' : '#ef4444';
+        chartContext.fillRect(x - barWidth / 2, barTop, barWidth, barBottom - barTop);
+
+        chartContext.fillStyle = '#0f172a';
+        chartContext.fillText(`${value.toFixed(1)}%`, x, barTop - 12 * window.devicePixelRatio);
+        chartContext.fillText(labels[index], x, height - padding / 2);
+      });
+    }
+
+    function renderAll() {
+      renderTable();
+      renderSummary();
+      drawChart();
+    }
+
+    function addOrUpdateStock() {
+      const symbol = symbolInput.value.trim().toUpperCase();
+      const shares = parseFloat(sharesInput.value);
+      const buyPrice = parseFloat(buyPriceInput.value);
+      const currentPrice = parseFloat(currentPriceInput.value);
+
+      if (!symbol || isNaN(shares) || isNaN(buyPrice) || isNaN(currentPrice) || shares <= 0 || buyPrice <= 0 || currentPrice <= 0) {
+        alert('Please enter valid symbol, shares, buy price, and current price.');
+        return;
+      }
+
+      const existingIndex = stocks.findIndex((stock) => stock.symbol === symbol);
+      const newStock = { symbol, shares, buyPrice, currentPrice, notes: 'Tracked stock' };
+
+      if (existingIndex >= 0) {
+        stocks[existingIndex] = newStock;
+      } else {
+        stocks.push(newStock);
+      }
+
+      saveStocks();
+      renderAll();
+      symbolInput.value = '';
+      sharesInput.value = '';
+      buyPriceInput.value = '';
+      currentPriceInput.value = '';
+      symbolInput.focus();
+    }
+
+    function updateStock(index) {
+      const stock = stocks[index];
+      symbolInput.value = stock.symbol;
+      sharesInput.value = stock.shares;
+      buyPriceInput.value = stock.buyPrice;
+      currentPriceInput.value = stock.currentPrice;
+      symbolInput.focus();
+    }
+
+    function deleteStock(index) {
+      if (!confirm('Remove this stock from the dashboard?')) return;
+      stocks.splice(index, 1);
+      saveStocks();
+      renderAll();
+    }
+
+    function clearAllStocks() {
+      if (!confirm('Clear all tracked stock positions?')) return;
+      stocks = [];
+      saveStocks();
+      renderAll();
+    }
+
+    window.updateStock = updateStock;
+    window.deleteStock = deleteStock;
+
+    addStockButton.addEventListener('click', addOrUpdateStock);
+    resetStocksButton.addEventListener('click', clearAllStocks);
+    window.addEventListener('resize', drawChart);
+
+    renderAll();
+  </script>
+</body>
+</html>
